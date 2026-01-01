@@ -1,0 +1,17 @@
+pub mod autotok;
+pub mod autotok_let;
+pub mod dim_lifter;
+pub mod extrapolator;
+pub mod func_consolidator;
+pub mod let_core;
+pub mod lola;
+pub mod nvme_vault;
+pub mod poplet;
+pub mod primitive_registry;
+pub mod primitives;
+pub mod runtime;
+pub mod sensory_shell;
+pub mod surreal;
+pub mod trit_kjv;
+pub mod tt_kernel;
+pub mod tri2;

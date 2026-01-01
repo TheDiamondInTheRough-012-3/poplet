@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Poplet - Your Friendly Helper</title>
+  <style>
+    :root {
+      --bg: #FDF8EE;
+      --panel: #FFFFFF;
+      --text: #1E293B;
+      --accent: #2563EB;
+      --love: #D97706;
+      --safe: #15803D;
+    }
+    body {
+      margin: 0;
+      padding: 20px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 20px;
+      line-height: 1.5;
+    }
+    .wrap {
+      max-width: 920px;
+      margin: 0 auto;
+    }
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .badge {
+      background: #DCFCE7;
+      color: var(--safe);
+      border: 2px solid #86EFAC;
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-weight: bold;
+      font-size: 16px;
+    }
+    .card {
+      background: var(--panel);
+      border: 2px solid #E2E8F0;
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: 0 4px 12px rgba(30, 41, 59, 0.06);
+    }
+    #chat {
+      min-height: 220px;
+      max-height: 360px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .msg {
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+    }
+    .msg.poplet {
+      background: #EFF6FF;
+      border-color: #BFDBFE;
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    input[type="text"] {
+      flex: 1 1 320px;
+      font-size: 20px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 2px solid #CBD5E1;
+    }
+    button {
+      font-size: 18px;
+      font-weight: bold;
+      padding: 12px 18px;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      color: #FFFFFF;
+      background: var(--accent);
+    }
+    button.love { background: var(--love); }
+    button.soft { background: #475569; }
+    button.safe { background: var(--safe); }
+    #engineerDrawer {
+      display: none;
+      font-family: monospace;
+      font-size: 15px;
+      background: #0F172A;
+      color: #E2E8F0;
+      padding: 14px;
+      border-radius: 12px;
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <div>
+        <h1 style="margin:0;">Poplet</h1>
+        <div>Your Friendly Helper</div>
+      </div>
+      <div class="badge" id="safetyBadge">Memory Safe &amp; Locked Read-Only</div>
+    </div>
+
+    <div class="card">
+      <div id="chat"></div>
+      <div class="row">
+        <input id="prompt" type="text" placeholder="Ask Poplet anything..." />
+        <button onclick="sendChat()">Send Message</button>
+      </div>
+      <div class="row">
+        <button class="love" onclick="sendFeedback(true)">Good Job! (+Love)</button>
+        <button class="soft" onclick="sendFeedback(false)">Check That Again</button>
+        <button class="safe" onclick="postAction('/api/speak')">Speak Out Loud</button>
+        <button class="safe" onclick="postAction('/api/song')">Make a Little Song</button>
+        <button class="soft" onclick="postAction('/api/inbox')">Check Teach-Me Folder</button>
+        <button class="soft" onclick="postAction('/api/update_ui')">Update App Look</button>
+        <button class="soft" onclick="postAction('/api/undo_ui')">Undo Look Change</button>
+        <button class="soft" onclick="toggleDetails()">Show Engineer Details</button>
+      </div>
+    </div>
+
+    <div id="engineerDrawer"></div>
+  </div>
+
+  <script>
+    async function refreshStatus() {
+      try {
+        const res = await fetch('/api/status');
+        const data = await res.json();
+        const chat = document.getElementById('chat');
+        chat.innerHTML = '';
+        for (const m of (data.chat_log || [])) {
+          const div = document.createElement('div');
+          div.className = 'msg' + (m.speaker === 'Poplet' ? ' poplet' : '');
+          div.textContent = m.speaker + ': ' + m.text;
+          chat.appendChild(div);
+        }
+        chat.scrollTop = chat.scrollHeight;
+        document.getElementById('safetyBadge').textContent =
+          'Memory Safe & Locked Read-Only (' + (data.locked_backups || 0) + ' backups, ' + (data.backup_mode_octal || '0444') + ')';
+        document.getElementById('engineerDrawer').textContent = JSON.stringify(data, null, 2);
+      } catch (e) {}
+    }
+
+    async function sendChat() {
+      const input = document.getElementById('prompt');
+      const text = input.value.trim();
+      if (!text) return;
+      input.value = '';
+      await fetch('/api/chat', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({text})
+      });
+      await refreshStatus();
+    }
+
+    async function sendFeedback(love) {
+      await fetch('/api/feedback', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({love})
+      });
+      await refreshStatus();
+    }
+
+    async function postAction(url) {
+      await fetch(url, {method: 'POST'});
+      await refreshStatus();
+    }
+
+    function toggleDetails() {
+      const d = document.getElementById('engineerDrawer');
+      d.style.display = d.style.display === 'block' ? 'none' : 'block';
+    }
+
+    document.getElementById('prompt').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') sendChat();
+    });
+
+    refreshStatus();
+    setInterval(refreshStatus, 2500);
+  </script>
+</body>
+</html>
